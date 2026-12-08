@@ -1349,6 +1349,23 @@
     .credit-edit-actions .cancel { background:#f1f5f9; color:#334155; }
     .credit-edit-actions .save { background:#1d4ed8; color:#fff; }
     .credit-edit-message { min-height:18px; font-size:12px; color:#b91c1c; margin-top:8px; }
+    .credit-payment-preview { margin-top:12px; padding:11px 12px; border:1px solid #e5eaf2; border-radius:11px; background:#f8fafc; }
+    .credit-payment-preview-head { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#334155; font-size:12px; font-weight:800; margin-bottom:5px; }
+    .credit-payment-preview .credit-history { margin-top:5px; padding-top:5px; border-top:0; }
+    .credit-payment-preview .credit-history div { padding:5px 0; border-bottom:1px solid #edf1f6; }
+    .credit-history-toggle { border:0; background:transparent; color:#1d4ed8; font-size:12px; font-weight:800; cursor:pointer; padding:5px 0 0; }
+    .credit-edit-financials { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:0 0 16px; }
+    .credit-edit-financials div { padding:11px; border:1px solid #e5eaf2; border-radius:11px; background:#f8fafc; min-width:0; }
+    .credit-edit-financials span { display:block; color:#64748b; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+    .credit-edit-financials strong { display:block; margin-top:5px; color:#0f172a; font:800 14px var(--font-display); overflow-wrap:anywhere; }
+    .credit-edit-history { border:1px solid #e5eaf2; border-radius:13px; padding:13px; margin:14px 0 4px; background:#fbfcfe; }
+    .credit-edit-history-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+    .credit-edit-history-head h4 { font:800 14px var(--font-display); color:#0f172a; }
+    .credit-edit-history .credit-history { margin-top:0; padding-top:0; border-top:0; max-height:190px; overflow:auto; }
+    .credit-edit-history .credit-history div { padding:7px 0; border-bottom:1px solid #edf1f6; }
+    .credit-edit-history .credit-history b { color:#15803d; white-space:nowrap; }
+    .credit-edit-pay { border:1px solid #bbf7d0; background:#ecfdf5; color:#15803d; border-radius:9px; padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; }
+    @media(max-width:480px) { .credit-edit-financials {grid-template-columns:1fr;} .credit-payment-preview-head {align-items:flex-start; flex-direction:column;} }
     @media(max-width:900px) { .credit-layout {grid-template-columns:1fr;} .credit-form-card {position:static;} }
     @media(max-width:600px) { .credit-topbar {align-items:flex-start; flex-direction:column;} .credit-topbar>div:last-child {width:100%;} .credit-topbar .btn {flex:1;} .credit-wrap {padding:20px 12px 36px;} .credit-stats {grid-template-columns:1fr; gap:10px;} .credit-stat {padding:16px 18px;} .credit-form-card,.credit-list-card {padding:16px;} .credit-list-head {align-items:stretch; flex-direction:column;} .credit-list-head input {max-width:none;} .credit-item-top {flex-direction:column;} .credit-balance {font-size:18px;} .credit-edit-grid {grid-template-columns:1fr;} .credit-edit-modal {padding:18px;} .credit-item-actions button {flex:1;} }
 
@@ -1500,6 +1517,15 @@
           <div class="form-group"><label for="creditEditAmount">Montant total (MAD)</label><input id="creditEditAmount" readonly></div>
         </div>
         <div class="form-group"><label>Détails / Motifs et prix</label><div id="creditEditDetails" class="credit-detail-list"></div><button type="button" class="btn credit-add-detail" id="creditEditAddDetail">＋ Ajouter un détail</button></div>
+        <section class="credit-edit-history" aria-label="Historique des paiements">
+          <div class="credit-edit-financials">
+            <div><span>Montant total</span><strong id="creditEditTotal">0,00 MAD</strong></div>
+            <div><span>Déjà payé</span><strong id="creditEditPaid">0,00 MAD</strong></div>
+            <div><span>Reste à payer</span><strong id="creditEditRemaining">0,00 MAD</strong></div>
+          </div>
+          <div class="credit-edit-history-head"><h4>Historique des paiements</h4><button type="button" class="credit-edit-pay" id="creditEditAddPayment">＋ Ajouter un paiement</button></div>
+          <div id="creditEditPaymentHistory" class="credit-history"></div>
+        </section>
         <p id="creditEditMessage" class="credit-edit-message" aria-live="polite"></p>
         <div class="credit-edit-actions"><button type="button" class="cancel" id="creditEditCancel">Annuler</button><button type="submit" class="save" id="creditEditSave">Enregistrer les modifications</button></div>
       </form>
@@ -2045,7 +2071,9 @@
         const payments = Array.isArray(c.payments) ? c.payments : [];
         const details = Array.isArray(c.details) ? c.details : [];
         const detailsHtml = details.length ? `<div class="credit-history" style="display:block"><b>Détails :</b>${details.map(d=>`<div><span>${safeText(d.name)}</span><b>${moneyMAD(d.price)}</b></div>`).join('')}</div>` : `<div class="credit-meta">${safeText(c.description||'Crédit client')}</div>`;
-        return `<article class="credit-item"><div class="credit-item-top"><div><h4>${safeText(c.client)}</h4><div class="credit-meta">${safeText(c.phone||'Sans téléphone')} · ${safeText(c.date||'')}</div>${detailsHtml}</div><div><div class="credit-balance">${moneyMAD(remaining)}</div><span class="credit-status ${remaining<=0?'settled':''}">${remaining<=0?'Soldé':'En cours'}</span></div></div><div class="credit-meta" style="margin-top:10px">Total : <b>${moneyMAD(c.amount)}</b> · Payé : <b>${moneyMAD(c.paid)}</b></div><div class="credit-item-actions">${remaining>0?`<button class="pay" data-pay-credit="${c.id}">＋ Ajouter paiement</button>`:''}<button class="edit" data-edit-credit="${c.id}">✎ Modifier</button><button data-history-credit="${c.id}">Historique (${payments.length})</button><button class="delete" data-delete-credit="${c.id}">Supprimer</button></div><div class="credit-history" id="creditHistory-${c.id}" style="display:none">${payments.length?payments.map(p=>`<div><span>${safeText(p.date||'')} · ${safeText(p.note||'Paiement')}</span><b>${moneyMAD(p.amount)}</b></div>`).join(''):'Aucun paiement enregistré.'}</div></article>`;
+        const recentPayments = payments.slice(-2).reverse();
+        const recentHistoryHtml = `<div class="credit-payment-preview"><div class="credit-payment-preview-head"><span>Derniers paiements (${payments.length})</span><span>${payments.length ? moneyMAD(payments.reduce((sum,p)=>sum+Number(p.amount||0),0)) : 'Aucun paiement'}</span></div>${recentPayments.length?`<div class="credit-history">${recentPayments.map(p=>`<div><span>${safeText(p.date||'')} · ${safeText(p.note||'Paiement')}</span><b>${moneyMAD(p.amount)}</b></div>`).join('')}</div>`:'<div class="credit-meta">Aucun paiement enregistré pour le moment.</div>'}</div>`;
+        return `<article class="credit-item"><div class="credit-item-top"><div><h4>${safeText(c.client)}</h4><div class="credit-meta">${safeText(c.phone||'Sans téléphone')} · ${safeText(c.date||'')}</div>${detailsHtml}</div><div><div class="credit-balance">${moneyMAD(remaining)}</div><span class="credit-status ${remaining<=0?'settled':''}">${remaining<=0?'Soldé':'En cours'}</span></div></div><div class="credit-meta" style="margin-top:10px">Total : <b>${moneyMAD(c.amount)}</b> · Payé : <b>${moneyMAD(c.paid)}</b></div>${recentHistoryHtml}<div class="credit-item-actions">${remaining>0?`<button class="pay" data-pay-credit="${c.id}">＋ Ajouter paiement</button>`:''}<button class="edit" data-edit-credit="${c.id}">✎ Modifier / Historique</button><button data-history-credit="${c.id}">Tout l'historique (${payments.length})</button><button class="delete" data-delete-credit="${c.id}">Supprimer</button></div><div class="credit-history" id="creditHistory-${c.id}" style="display:none">${payments.length?payments.slice().reverse().map(p=>`<div><span>${safeText(p.date||'')} · ${safeText(p.note||'Paiement')}</span><b>${moneyMAD(p.amount)}</b></div>`).join(''):'Aucun paiement enregistré.'}</div></article>`;
       }).join('');
       el('creditList').querySelectorAll('[data-pay-credit]').forEach(b=>b.addEventListener('click',()=>addCreditPayment(b.dataset.payCredit)));
       el('creditList').querySelectorAll('[data-history-credit]').forEach(b=>b.addEventListener('click',()=>{const h=el('creditHistory-'+b.dataset.historyCredit);h.style.display=h.style.display==='none'?'block':'none';}));
@@ -2108,11 +2136,26 @@
       el('creditEditDetails').innerHTML='';
       const details=Array.isArray(credit.details)&&credit.details.length?credit.details:[{name:credit.description||'Crédit client',price:Number(credit.amount||0)}];
       details.forEach(d=>addEditCreditDetailRow(d.name||'',d.price??'')); updateEditCreditAmount();
+      const payments=Array.isArray(credit.payments)?credit.payments:[];
+      const paid=Number(credit.paid||0), total=Number(credit.amount||0), remaining=Math.max(0,total-paid);
+      el('creditEditTotal').textContent=moneyMAD(total);
+      el('creditEditPaid').textContent=moneyMAD(paid);
+      el('creditEditRemaining').textContent=moneyMAD(remaining);
+      el('creditEditPaymentHistory').innerHTML=payments.length
+        ? payments.slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).map(p=>`<div><span>${safeText(p.date||'Date inconnue')} · ${safeText(p.note||'Paiement')}</span><b>${moneyMAD(p.amount)}</b></div>`).join('')
+        : '<div class="credit-meta">Aucun paiement enregistré pour ce crédit.</div>';
+      el('creditEditAddPayment').style.display=remaining>0?'inline-flex':'none';
       el('creditEditMessage').textContent=''; el('creditEditOverlay').classList.add('open'); document.body.style.overflow='hidden';
       setTimeout(()=>el('creditEditClient').focus(),30);
     }
     function closeEditCredit() { el('creditEditOverlay').classList.remove('open'); document.body.style.overflow=''; }
     el('creditEditAddDetail').addEventListener('click',()=>addEditCreditDetailRow());
+    el('creditEditAddPayment').addEventListener('click',async()=>{
+      const id=el('creditEditId').value;
+      await addCreditPayment(id);
+      const updated=creditCache.find(c=>c.id===id);
+      if(updated) openEditCredit(id);
+    });
     el('creditEditClose').addEventListener('click',closeEditCredit); el('creditEditCancel').addEventListener('click',closeEditCredit);
     el('creditEditOverlay').addEventListener('click',e=>{if(e.target===el('creditEditOverlay'))closeEditCredit();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('creditEditOverlay').classList.contains('open'))closeEditCredit();});
